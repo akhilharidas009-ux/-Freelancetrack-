@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0f1923">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>FreelanceTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0f1a;
+    --card: #111827;
+    --card2: #1a2235;
+    --accent: #00e5a0;
+    --accent2: #ff6b35;
+    --accent3: #7c6bff;
+    --text: #e8eaf0;
+    --muted: #6b7a99;
+    --border: rgba(255,255,255,0.07);
+    --paid: #00e5a0;
+    --pending: #ffb830;
+    --overdue: #ff4757;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  /* Background mesh */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,229,160,0.06) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(124,107,255,0.08) 0%, transparent 70%);
+    pointer-events: none; z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(10,15,26,0.92);
+    backdrop-filter: blur(20px);
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.2rem; }
+  .logo span { color: var(--accent); }
+  .header-btn {
+    background: var(--accent);
+    color: #0a0f1a;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .header-btn:active { transform: scale(0.95); }
+
+  /* NAV TABS */
+  .tabs {
+    display: flex;
+    background: var(--card);
+    margin: 16px;
+    border-radius: 14px;
+    padding: 4px;
+    position: relative; z-index: 1;
+    border: 1px solid var(--border);
+  }
+  .tab {
+    flex: 1; padding: 10px 4px;
+    text-align: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-radius: 10px;
+    transition: all 0.2s;
+    letter-spacing: 0.02em;
+  }
+  .tab.active {
+    background: var(--accent);
+    color: #0a0f1a;
+  }
+
+  /* PAGES */
+  .page { display: none; padding: 0 16px 100px; position: relative; z-index: 1; }
+  .page.active { display: block; }
+
+  /* SUMMARY CARDS */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .summary-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .summary-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: 16px 16px 0 0;
+  }
+  .summary-card.green::before { background: var(--accent); }
+  .summary-card.orange::before { background: var(--accent2); }
+  .summary-card.purple::before { background: var(--accent3); }
+  .summary-card.red::before { background: var(--overdue); }
+  .summary-card .label {
+    font-size: 0.68rem;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .summary-card .value {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 800;
+  }
+  .summary-card.green .value { color: var(--accent); }
+  .summary-card.orange .value { color: var(--accent2); }
+  .summary-card.purple .value { color: var(--accent3); }
+  .summary-card.red .value { color: var(--overdue); }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 20px 0 12px;
+  }
+
+  /* PROJECT CARDS */
+  .project-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.3s ease;
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .project-card .status-bar {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 4px;
+    border-radius: 16px 0 0 16px;
+  }
+  .project-card .status-bar.paid { background: var(--paid); }
+  .project-card .status-bar.pending { background: var(--pending); }
+  .project-card .status-bar.overdue { background: var(--overdue); }
+  .project-card .status-bar.inprogress { background: var(--accent3); }
+  .project-card-inner { padding-left: 12px; }
+  .project-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .project-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+  .project-client {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .project-amount {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    color: var(--accent);
+  }
+  .project-meta {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 0.65rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 20px;
+    letter-spacing: 0.04em;
+  }
+  .badge.paid { background: rgba(0,229,160,0.15); color: var(--paid); }
+  .badge.pending { background: rgba(255,184,48,0.15); color: var(--pending); }
+  .badge.overdue { background: rgba(255,71,87,0.15); color: var(--overdue); }
+  .badge.inprogress { background: rgba(124,107,255,0.15); color: var(--accent3); }
+  .deadline-text {
+    font-size: 0.7rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .deadline-text.urgent { color: var(--overdue); }
+  .project-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+  }
+  .action-btn {
+    flex: 1;
+    padding: 7px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .action-btn.mark-paid {
+    border-color: rgba(0,229,160,0.3);
+    color: var(--accent);
+  }
+  .action-btn.delete {
+    border-color: rgba(255,71,87,0.3);
+    color: var(--overdue);
+  }
+  .action-btn:active { transform: scale(0.97); }
+
+  /* MONTHLY CHART */
+  .month-bar-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .month-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 100px;
+    margin-top: 16px;
+  }
+  .month-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .bar-fill {
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(180deg, var(--accent), rgba(0,229,160,0.3));
+    transition: height 0.5s ease;
+    min-height: 4px;
+  }
+  .bar-label { font-size: 0.6rem; color: var(--muted); }
+  .bar-amount { font-size: 0.6rem; color: var(--accent); font-weight: 600; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--card2);
+    border-radius: 24px 24px 0 0;
+    padding: 24px 20px 40px;
+    width: 100%;
+    border-top: 1px solid var(--border);
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin: 0 auto 20px;
+  }
+  .modal-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.2rem;
+    margin-bottom: 20px;
+  }
+  .form-group { margin-bottom: 14px; }
+  .form-label {
+    font-size: 0.72rem;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .form-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .submit-btn {
+    width: 100%;
+    background: var(--accent);
+    color: #0a0f1a;
+    border: none;
+    padding: 14px;
+    border-radius: 14px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    cursor: pointer;
+    margin-top: 8px;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+  .submit-btn:active { transform: scale(0.98); opacity: 0.9; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 48px 20px;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-text { font-size: 0.9rem; line-height: 1.5; }
+
+  /* NOTIFICATIONS */
+  .notif-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+  }
+  .notif-icon { font-size: 1.4rem; }
+  .notif-title { font-weight: 600; font-size: 0.85rem; }
+  .notif-sub { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+
+  /* BOTTOM NAV spacing */
+  .bottom-space { height: 80px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Freelance<span>Track</span></div>
+  <button class="header-btn" onclick="openModal()">+ Add Project</button>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('dashboard')">📊 Dashboard</div>
+  <div class="tab" onclick="switchTab('projects')">💼 Projects</div>
+  <div class="tab" onclick="switchTab('income')">₹ Income</div>
+  <div class="tab" onclick="switchTab('alerts')">🔔 Alerts</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="tab-dashboard" class="page active">
+  <div class="summary-grid">
+    <div class="summary-card green">
+      <div class="label">Total Earned</div>
+      <div class="value" id="total-earned">₹0</div>
+    </div>
+    <div class="summary-card orange">
+      <div class="label">Pending</div>
+      <div class="value" id="total-pending">₹0</div>
+    </div>
+    <div class="summary-card purple">
+      <div class="label">Active Jobs</div>
+      <div class="value" id="active-jobs">0</div>
+    </div>
+    <div class="summary-card red">
+      <div class="label">Overdue</div>
+      <div class="value" id="overdue-count">0</div>
+    </div>
+  </div>
+
+  <div class="section-title">Recent Projects</div>
+  <div id="recent-list"></div>
+</div>
+
+<!-- PROJECTS -->
+<div id="tab-projects" class="page">
+  <div class="section-title">All Projects</div>
+  <div id="all-projects-list"></div>
+</div>
+
+<!-- INCOME -->
+<div id="tab-income" class="page">
+  <div class="section-title">Monthly Income</div>
+  <div class="month-bar-wrap">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.9rem;">This Year</span>
+      <span id="yearly-total" style="color:var(--accent);font-family:'Syne',sans-serif;font-weight:800;">₹0</span>
+    </div>
+    <div class="month-bars" id="monthly-bars"></div>
+  </div>
+
+  <div class="section-title">Payment Status</div>
+  <div class="summary-grid">
+    <div class="summary-card green">
+      <div class="label">✅ Paid</div>
+      <div class="value" id="inc-paid">₹0</div>
+    </div>
+    <div class="summary-card orange">
+      <div class="label">⏳ Pending</div>
+      <div class="value" id="inc-pending">₹0</div>
+    </div>
+  </div>
+
+  <div class="section-title">Payment History</div>
+  <div id="payment-history"></div>
+</div>
+
+<!-- ALERTS -->
+<div id="tab-alerts" class="page">
+  <div class="section-title">Deadlines & Reminders</div>
+  <div id="alerts-list"></div>
+</div>
+
+<!-- ADD PROJECT MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">New Project ✨</div>
+    <div class="form-group">
+      <label class="form-label">Project Name</label>
+      <input class="form-input" id="inp-project" placeholder="eg: SEO for ABC Store" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Client Name</label>
+      <input class="form-input" id="inp-client" placeholder="eg: Ravi Kumar" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Amount (₹)</label>
+        <input class="form-input" id="inp-amount" type="number" placeholder="5000" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-input" id="inp-status">
+          <option value="inprogress">In Progress</option>
+          <option value="pending">Payment Pending</option>
+          <option value="paid">Paid ✅</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Deadline</label>
+      <input class="form-input" id="inp-deadline" type="date" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes (optional)</label>
+      <input class="form-input" id="inp-notes" placeholder="Any extra info..." />
+    </div>
+    <button class="submit-btn" onclick="addProject()">Save Project</button>
+    <button onclick="closeModal()" style="width:100%;background:none;border:none;color:var(--muted);padding:12px;font-family:'DM Sans',sans-serif;cursor:pointer;margin-top:8px;">Cancel</button>
+  </div>
+</div>
+
+<script>
+  // Storage
+  function getProjects() {
+    try { return JSON.parse(localStorage.getItem('ft_projects') || '[]'); } catch { return []; }
+  }
+  function saveProjects(p) {
+    localStorage.setItem('ft_projects', JSON.stringify(p));
+  }
+
+  // Format
+  function fmt(n) {
+    if (n >= 100000) return '₹' + (n/100000).toFixed(1) + 'L';
+    if (n >= 1000) return '₹' + (n/1000).toFixed(1) + 'k';
+    return '₹' + n;
+  }
+  function daysLeft(d) {
+    if (!d) return null;
+    const diff = Math.ceil((new Date(d) - new Date()) / 86400000);
+    return diff;
+  }
+  function statusLabel(s) {
+    return { paid: 'Paid ✅', pending: 'Pending ⏳', overdue: 'Overdue ❌', inprogress: 'In Progress 🔄' }[s] || s;
+  }
+
+  function renderCard(p) {
+    const dl = daysLeft(p.deadline);
+    const isOverdue = p.status !== 'paid' && dl !== null && dl < 0;
+    const status = isOverdue ? 'overdue' : p.status;
+    let deadlineHtml = '';
+    if (p.deadline) {
+      const cls = (dl !== null && dl <= 3 && status !== 'paid') ? 'urgent' : '';
+      const txt = dl === 0 ? '⚠️ Today!' : dl < 0 ? `⚠️ ${Math.abs(dl)}d overdue` : `📅 ${dl}d left`;
+      deadlineHtml = `<span class="deadline-text ${cls}">${txt}</span>`;
+    }
+    return `
+    <div class="project-card" id="card-${p.id}">
+      <div class="status-bar ${status}"></div>
+      <div class="project-card-inner">
+        <div class="project-top">
+          <div>
+            <div class="project-name">${p.name}</div>
+            <div class="project-client">👤 ${p.client}</div>
+          </div>
+          <div class="project-amount">${fmt(p.amount)}</div>
+        </div>
+        <div class="project-meta">
+          <span class="badge ${status}">${statusLabel(status)}</span>
+          ${deadlineHtml}
+        </div>
+        ${p.notes ? `<div style="font-size:0.72rem;color:var(--muted);margin-top:8px;">📝 ${p.notes}</div>` : ''}
+        <div class="project-actions">
+          ${status !== 'paid' ? `<button class="action-btn mark-paid" onclick="markPaid('${p.id}')">✅ Mark Paid</button>` : ''}
+          <button class="action-btn delete" onclick="deleteProject('${p.id}')">🗑 Delete</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderAll() {
+    const projects = getProjects();
+    // Stats
+    const paid = projects.filter(p => p.status === 'paid');
+    const pending = projects.filter(p => p.status !== 'paid');
+    const overdue = projects.filter(p => p.status !== 'paid' && p.deadline && daysLeft(p.deadline) < 0);
+    const paidAmt = paid.reduce((a, p) => a + p.amount, 0);
+    const pendAmt = pending.reduce((a, p) => a + p.amount, 0);
+
+    document.getElementById('total-earned').textContent = fmt(paidAmt);
+    document.getElementById('total-pending').textContent = fmt(pendAmt);
+    document.getElementById('active-jobs').textContent = projects.filter(p => p.status === 'inprogress').length;
+    document.getElementById('overdue-count').textContent = overdue.length;
+
+    // Recent
+    const recent = [...projects].reverse().slice(0, 3);
+    const rEl = document.getElementById('recent-list');
+    rEl.innerHTML = recent.length ? recent.map(renderCard).join('') :
+      `<div class="empty-state"><div class="empty-icon">💼</div><div class="empty-text">Projects ഒന്നും ഇല്ല.<br>+ Add Project ക്ലിക്ക് ചെയ്യൂ!</div></div>`;
+
+    // All projects
+    const aEl = document.getElementById('all-projects-list');
+    aEl.innerHTML = projects.length ? [...projects].reverse().map(renderCard).join('') :
+      `<div class="empty-state"><div class="empty-icon">📂</div><div class="empty-text">Projects ഒന്നും ഇല്ല.</div></div>`;
+
+    // Income
+    document.getElementById('inc-paid').textContent = fmt(paidAmt);
+    document.getElementById('inc-pending').textContent = fmt(pendAmt);
+
+    // Monthly bars
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const monthly = Array(12).fill(0);
+    const year = new Date().getFullYear();
+    paid.forEach(p => {
+      const d = new Date(p.createdAt || Date.now());
+      if (d.getFullYear() === year) monthly[d.getMonth()] += p.amount;
+    });
+    const max = Math.max(...monthly, 1);
+    const yearTotal = monthly.reduce((a, b) => a + b, 0);
+    document.getElementById('yearly-total').textContent = fmt(yearTotal);
+    document.getElementById('monthly-bars').innerHTML = months.map((m, i) => `
+      <div class="month-col">
+        <div class="bar-amount">${monthly[i] > 0 ? fmt(monthly[i]) : ''}</div>
+        <div class="bar-fill" style="height:${Math.max(4, (monthly[i]/max)*80)}px"></div>
+        <div class="bar-label">${m}</div>
+      </div>`).join('');
+
+    // Payment history
+    const phEl = document.getElementById('payment-history');
+    const paidProjects = [...projects].filter(p => p.status === 'paid').reverse();
+    phEl.innerHTML = paidProjects.length ? paidProjects.map(p => `
+      <div class="notif-card">
+        <div class="notif-icon">✅</div>
+        <div>
+          <div class="notif-title">${p.name}</div>
+          <div class="notif-sub">${p.client} · ${fmt(p.amount)}</div>
+        </div>
+      </div>`).join('') :
+      `<div class="empty-state"><div class="empty-icon">💰</div><div class="empty-text">Paid projects ഇല്ല.</div></div>`;
+
+    // Alerts
+    const alertEl = document.getElementById('alerts-list');
+    const upcoming = projects.filter(p => p.status !== 'paid' && p.deadline).sort((a,b) => new Date(a.deadline) - new Date(b.deadline));
+    alertEl.innerHTML = upcoming.length ? upcoming.map(p => {
+      const dl = daysLeft(p.deadline);
+      const icon = dl < 0 ? '🚨' : dl <= 3 ? '⚠️' : '📅';
+      const msg = dl < 0 ? `${Math.abs(dl)} days overdue!` : dl === 0 ? 'Due Today!' : `${dl} days remaining`;
+      return `<div class="notif-card">
+        <div class="notif-icon">${icon}</div>
+        <div>
+          <div class="notif-title">${p.name}</div>
+          <div class="notif-sub">${p.client} · ${fmt(p.amount)} · ${msg}</div>
+        </div>
+      </div>`;
+    }).join('') :
+      `<div class="empty-state"><div class="empty-icon">🎉</div><div class="empty-text">No upcoming deadlines!</div></div>`;
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      const names = ['dashboard','projects','income','alerts'];
+      t.classList.toggle('active', names[i] === name);
+    });
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+  }
+
+  function openModal() {
+    document.getElementById('modal').classList.add('open');
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('inp-deadline').value = '';
+    document.getElementById('inp-deadline').min = today;
+  }
+  function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+  function addProject() {
+    const name = document.getElementById('inp-project').value.trim();
+    const client = document.getElementById('inp-client').value.trim();
+    const amount = parseFloat(document.getElementById('inp-amount').value);
+    const status = document.getElementById('inp-status').value;
+    const deadline = document.getElementById('inp-deadline').value;
+    const notes = document.getElementById('inp-notes').value.trim();
+
+    if (!name || !client || !amount) {
+      alert('Project Name, Client, Amount എന്നിവ നിർബന്ധമാണ്!'); return;
+    }
+
+    const projects = getProjects();
+    projects.push({ id: Date.now().toString(), name, client, amount, status, deadline, notes, createdAt: new Date().toISOString() });
+    saveProjects(projects);
+    closeModal();
+    // Reset
+    ['inp-project','inp-client','inp-amount','inp-notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('inp-status').value = 'inprogress';
+    renderAll();
+  }
+
+  function markPaid(id) {
+    const projects = getProjects();
+    const p = projects.find(x => x.id === id);
+    if (p) { p.status = 'paid'; saveProjects(projects); renderAll(); }
+  }
+
+  function deleteProject(id) {
+    if (!confirm('ഈ project delete ചെയ്യണോ?')) return;
+    saveProjects(getProjects().filter(p => p.id !== id));
+    renderAll();
+  }
+
+  // Close modal on overlay click
+  document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Add sample data if empty
+  if (!getProjects().length) {
+    const samples = [
+      { id: '1', name: 'SEO Campaign', client: 'Ahmed Stores', amount: 8000, status: 'paid', deadline: '', notes: 'Monthly SEO', createdAt: new Date(Date.now() - 20*86400000).toISOString() },
+      { id: '2', name: 'Social Media Mgmt', client: 'Fashion Hub', amount: 12000, status: 'pending', deadline: new Date(Date.now() + 5*86400000).toISOString().split('T')[0], notes: '', createdAt: new Date().toISOString() },
+      { id: '3', name: 'Google Ads Setup', client: 'Tech Solutions', amount: 15000, status: 'inprogress', deadline: new Date(Date.now() + 2*86400000).toISOString().split('T')[0], notes: 'Rs 5000 advance received', createdAt: new Date().toISOString() },
+    ];
+    saveProjects(samples);
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
